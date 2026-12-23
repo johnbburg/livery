@@ -343,6 +343,84 @@ def main():
             'slots below that     : 0 of 3' in s5)
         chk('measured auto text colours', True, 'auto,  lowest text' in s5)
 
+        print('== livery themes ==')
+        drvth = os.path.join(root, 'themes.sh')
+        write(drvth, 'source "$LIVERY_SH"\nlivery themes\n')
+        tconf = os.path.join(root, 'conf-themes')
+        write(tconf, 'set default_bg #300a24\nset auto off\n')
+        tdir = os.path.join(root, 'tdir')
+        os.makedirs(tdir)
+        write(os.path.join(tdir, 'alpha.conf'), 'bg #101010\n')
+        write(os.path.join(tdir, 'beta.conf'), 'bg #202020\n')
+        write(os.path.join(tdir, 'notes.txt'), 'not a theme\n')
+        rep, err = run(drvth, {'LIVERY_CONF': tconf, 'LIVERY_THEMES': tdir})
+        if rep is None:
+            print('  harness failed:', err); return 1
+        lines = [l.split() for l in rep.get('stray', '').splitlines() if l.strip()]
+        chk('lists each .conf by name with its path',
+            [['alpha', os.path.join(tdir, 'alpha.conf')],
+             ['beta', os.path.join(tdir, 'beta.conf')]], lines)
+        rep, err = run(drvth, {'LIVERY_CONF': tconf})
+        if rep is None:
+            print('  harness failed:', err); return 1
+        chk('lists the themes the repo ships', True,
+            all(n in rep.get('stray', '') for n in ('high-contrast-dark', 'example-accent-only')))
+        empty = os.path.join(root, 'tempty')
+        os.makedirs(empty)
+        rep, err = run(drvth, {'LIVERY_CONF': tconf, 'LIVERY_THEMES': empty})
+        if rep is None:
+            print('  harness failed:', err); return 1
+        chk('says so for an empty themes dir', f'no themes in {empty}',
+            rep.get('stray', '').strip())
+
+        # Both caches are seeded with values the mock terminal does not hold,
+        # so a cache that survived `forget` is distinguishable from one that
+        # was cleared and re-read. default_bg is left out of the config on
+        # purpose: a pinned default is never cached, so nothing would be read.
+        print('== livery forget ==')
+        def seed(cdir):
+            os.makedirs(cdir)
+            with open(os.path.join(cdir, 'default_bg'), 'w') as fh:
+                fh.write('abcdef\n')
+            with open(os.path.join(cdir, 'palette'), 'w') as fh:
+                fh.write('ansi4 111111\n')
+        def cached(cdir, name):
+            p = os.path.join(cdir, name)
+            if not os.path.exists(p):
+                return None
+            with open(p) as fh:
+                return fh.read().split()
+        drvf = os.path.join(root, 'forget.sh')
+        write(drvf, 'source "$LIVERY_SH"\nlivery forget\n')
+
+        fcache = os.path.join(root, 'fcache')
+        seed(fcache)
+        fconf = os.path.join(root, 'conf-forget')
+        write(fconf, 'set auto off\n')
+        rep, err = run(drvf, {'LIVERY_CONF': fconf, 'LIVERY_CACHE': fcache})
+        if rep is None:
+            print('  harness failed:', err); return 1
+        s6 = rep.get('stray', '')
+        chk('re-reads the default bg from the terminal', True, 're-read as #300a24' in s6)
+        chk('replaces the cached default bg', ['300a24'], cached(fcache, 'default_bg'))
+        chk('removes the palette cache when auto is off', None, cached(fcache, 'palette'))
+
+        fcache2 = os.path.join(root, 'fcache2')
+        seed(fcache2)
+        fconf2 = os.path.join(root, 'conf-forget-auto')
+        write(fconf2, f'set auto on\nset auto_root {aroot}\n')
+        rep, err = run(drvf, {'LIVERY_CONF': fconf2, 'LIVERY_CACHE': fcache2})
+        if rep is None:
+            print('  harness failed:', err); return 1
+        s7 = rep.get('stray', '')
+        chk('re-reads every profile slot', True, 'profile palette re-read, 15 of 15' in s7)
+        chk('replaces the cached default bg with auto on', ['300a24'],
+            cached(fcache2, 'default_bg'))
+        pal = cached(fcache2, 'palette') or []
+        pal = dict(zip(pal[::2], pal[1::2]))
+        chk('the palette cache holds the profile, not the stale seed',
+            ('404040', 15), (pal.get('ansi4'), len(pal)))
+
         print()
         print(f'pass={P} fail={F}')
         return 1 if F else 0
