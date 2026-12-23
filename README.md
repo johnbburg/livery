@@ -372,7 +372,7 @@ recolours that too.
 Five headless suites run by default: color math including the contrast repair
 (`test/unit.sh`), livery's behavior against a mock terminal on a pty
 (`test/logic.py` + `test/mockterm.py`), the CLI subcommands against that same
-mock (`test/cli.py` — probe, doctor, test, audit, preview, suggest, reload), an
+mock (`test/cli.py` — probe, doctor, test, audit, preview, suggest, reload, themes, forget), an
 interactive-shell suite that drives a real bash on a pty and checks the prompt is
 still drawn and typed input still echoes (`test/prompt.py`), and a check that
 sourcing the file in a shell with no tty stays silent. The mock terminal speaks the OSC subset livery depends on and
