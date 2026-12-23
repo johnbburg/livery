@@ -369,9 +369,11 @@ recolours that too.
 ./test/run-tests.sh --real-terminal  # also drives a real gnome-terminal
 ```
 
-Five headless suites run by default: color math including the contrast repair
-(`test/unit.sh`), livery's behavior against a mock terminal on a pty
-(`test/logic.py` + `test/mockterm.py`), the CLI subcommands against that same
+Six headless suites run by default: color math including the contrast repair
+(`test/unit.sh`), a docs check that the [Commands](#commands) table and the
+`livery()` dispatcher name the same subcommands (`test/docs.sh`), livery's
+behavior against a mock terminal on a pty (`test/logic.py` +
+`test/mockterm.py`), the CLI subcommands against that same
 mock (`test/cli.py` — probe, doctor, test, audit, preview, suggest, reload), an
 interactive-shell suite that drives a real bash on a pty and checks the prompt is
 still drawn and typed input still echoes (`test/prompt.py`), and a check that

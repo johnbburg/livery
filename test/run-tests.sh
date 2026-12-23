@@ -18,6 +18,10 @@ echo "== unit: colour math, no terminal =="
 bash "$HERE/unit.sh" || rc=1
 
 echo
+echo "== docs: README command table matches the livery() dispatcher =="
+LIVERY_README="$HERE/../README.md" bash "$HERE/docs.sh" || rc=1
+
+echo
 echo "== logic: livery.sh against a mock terminal on a pty =="
 python3 "$HERE/logic.py" || rc=1
 
